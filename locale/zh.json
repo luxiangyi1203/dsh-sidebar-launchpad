@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "侧栏启动台",
+    "description": "把侧边栏插件区收成图标网格或 Tab 列表，支持拖拽分组、自定义图标与别名。",
+    "detail": "docs/DETAIL.md"
+  }
+}

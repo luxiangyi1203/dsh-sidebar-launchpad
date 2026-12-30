@@ -1,0 +1,69 @@
+{
+  "name": "dsh-sidebar-launchpad",
+  "version": "2.1.0",
+  "description": "侧栏启动台：把 DSH 侧边栏插件区收成图标网格或 Tab 列表，支持拖拽分组、自定义图标与别名。 / A sidebar launchpad for DSH: icon grid or tabs, drag-to-group, custom icons and aliases.",
+  "author": "LuXiangyi",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luxiangyi1203/dsh-sidebar-launchpad.git"
+  },
+  "homepage": "https://github.com/luxiangyi1203/dsh-sidebar-launchpad#readme",
+  "bugs": {
+    "url": "https://github.com/luxiangyi1203/dsh-sidebar-launchpad/issues"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./icon.png": "./icon.png",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/client.js",
+    "lib/index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs/DETAIL.md",
+    "docs/preview.svg",
+    "docs/screenshots/*.png",
+    "screenshots.json",
+    "icon.svg",
+    "icon.png",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "sidebar",
+    "launcher",
+    "launchpad",
+    "icon-grid",
+    "tabs",
+    "groups"
+  ],
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.4.0-rc.1 <0.5.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": ">=0.4.0-rc.1 <0.5.0-0"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "capabilities": [],
+    "labels": [],
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

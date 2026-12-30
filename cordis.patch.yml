@@ -1,0 +1,5 @@
+# dsh-sidebar-launchpad：宿主半边是空壳（只为让本包被 Loader 挂成一行），
+# 真正干活的是浏览器半边（package.json 的 dsh.client 声明加载 lib/client.js）。
+- insert:
+    - id: sidebar-launchpad
+      name: 'dsh-sidebar-launchpad'

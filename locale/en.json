@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Sidebar Launchpad",
+    "description": "Turn the sidebar plugin list into an icon grid or tab list, with drag-to-group, custom icons and aliases.",
+    "detail": "docs/DETAIL.md"
+  }
+}

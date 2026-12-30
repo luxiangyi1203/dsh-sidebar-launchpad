@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>dsh-sidebar-launchpad browser regression harness</title>
+<style>
+  :root {
+    --dsh-sidebar-inline-padding: 12px; --dsh-sidebar-label-gap: 8px;
+    --dsh-sidebar-row-padding: 10px; --dsh-sidebar-paint-inset: 3px; --dsw-radius-md: 8px;
+    --dsw-alias-interactive-bg-hover: #eceae6; --dsw-alias-label-primary: #1b1b1b;
+    --dsw-alias-label-secondary: #555; --dsw-alias-label-caption: #6b6b6b;
+    --dsw-alias-label-tertiary: #999; --dsw-alias-bg-primary: #fff;
+    --dsw-specific-sidebar-fill: #f6f4ef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 13px/1.4 system-ui, sans-serif; background: #fff; }
+  [data-sidebar-scrollport] {
+    display: flex; flex-direction: column;
+    width: 300px; height: 560px; padding: 0; background: var(--dsw-specific-sidebar-fill);
+    border-radius: 10px; overflow-y: auto;
+  }
+  [data-sidebar-scrollport]:has(nav[data-sbg-grid]) {
+    display: grid; grid-template-columns: 8px minmax(0, 1fr) 8px;
+  }
+  .panelEntry { position: relative; display: flex; border-inline: 3px solid transparent; border-radius: 8px; }
+  .panelEntry > .tooltipWrap { flex: 1 1 auto; min-width: 0; display: flex; }
+  .panelRow, .panelUnpin, .moreRow { font: inherit; color: inherit; }
+  .panelRow {
+    display: flex; align-items: center; gap: 8px; flex: 1 1 auto; width: 100%;
+    min-height: 32px; margin: 0; padding: 5px 7px; border: 0; border-radius: 8px;
+    background: transparent; text-align: left; cursor: pointer;
+  }
+  .panelUnpin {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; margin: 2px 0; padding: 0; border: 0; border-radius: 6px;
+    background: transparent; cursor: pointer;
+  }
+  .panelGlyph { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; }
+  .panelGlyph svg, .panelUnpin svg, .moreRow svg { width: 16px; height: 16px; display: block; }
+  .panelTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 22px; }
+  .panelTrailing { flex: none; display: inline-flex; align-items: center; margin-left: auto; color: #999; font-size: 12px; }
+  .panelList { display: flex; flex-direction: column; gap: 2px; width: 100%; }
+  .moreRow .panelTitle { display: block; }
+  .native-more-menu {
+    position: fixed; z-index: 99999; background: #fff; color: #1b1b1b; border: 1px solid #ccc;
+    border-radius: 8px; padding: 5px; width: 170px; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  }
+  .native-more-menu button { display: block; width: 100%; padding: 6px 8px; border: 0; background: transparent; text-align: left; }
+  .workspace-pane { grid-column: 2; grid-row: 7; min-height: 340px; overflow: auto; padding: 8px; z-index: 0; }
+  .workspace-pane h3 { margin: 0 0 8px; font-size: 13px; }
+  .workspace-card { padding: 8px; margin-bottom: 6px; background: #fff; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div data-sidebar-scrollport>
+  <div class="workspace-pane">
+    <h3>工作区</h3>
+    <div class="workspace-card" id="ws1">当前任务 · 保持原样</div>
+    <div class="workspace-card">历史会话</div>
+    <div class="workspace-card">文件与资源</div>
+  </div>
+  <nav class="panelList" aria-label="plugins"></nav>
+</div>
+<script>
+const cfg = { enabled: true, layout: 'grid', density: 'compact', autoThreshold: false, threshold: 8,
+  sortMode: 'fixed', fixedOrder: [], clickCounts: {}, iconOverrides: {}, groups: [], collapsed: false, sidebarTab: 'plugins' };
+if (!localStorage.getItem('dsh-sidebar-launchpad.config.v1') && !localStorage.getItem('dsh-sidebar-grid.config.v1')) localStorage.setItem('dsh-sidebar-launchpad.config.v1', JSON.stringify(cfg));
+
+const ICONS = {
+  chat: '<path d="M3 4h18v12H8l-5 4z"/>', music: '<path d="M9 18V5l10-2v12M9 9l10-2"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>',
+  team: '<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 19a6 6 0 0 0-2-4"/>',
+  tasks: '<path d="M4 6h16v14H4zM8 3v6M16 3v6M8 12h2M14 12h2M8 16h2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', folder: '<path d="M3 6h6l2 2h10v11H3z"/>',
+  grid: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
+}
+const PLUGIN_NAMES = ['智聊', '音乐', '团队', '任务', '资料库', '专家技能', '演示文稿', '工作台', '免费搜索', '归藏设计', '自媒体', '上下文']
+const ICON_KEYS = ['chat', 'music', 'team', 'tasks', 'grid', 'folder', 'grid', 'folder', 'grid', 'team', 'chat', 'tasks']
+function svg(key) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${ICONS[key]}</svg>` }
+function makeCell(label, kind = 'plugin') {
+  const cell = document.createElement('div')
+  cell.className = 'panelEntry panelEntryWide'
+  const isMore = kind === 'more'
+  if (isMore) cell.dataset.testKind = 'more'
+  else if (kind === 'disabled') cell.dataset.testKind = 'disabled'
+  const btn = document.createElement('button')
+  btn.type = 'button'; btn.className = isMore ? 'panelRow moreRow' : 'panelRow'; btn.setAttribute('aria-label', label)
+  if (isMore) btn.setAttribute('aria-haspopup', 'menu')
+  const idx = Math.max(0, PLUGIN_NAMES.indexOf(label))
+  const glyph = document.createElement('span'); glyph.className = 'panelGlyph'; glyph.setAttribute('aria-hidden', 'true')
+  if (kind !== 'disabled') glyph.innerHTML = svg(isMore ? 'plus' : ICON_KEYS[idx % ICON_KEYS.length])
+  const title = document.createElement('span'); title.className = 'panelTitle'; title.textContent = label
+  const trailing = document.createElement('span'); trailing.className = 'panelTrailing'; trailing.textContent = label === '智聊' ? '3' : ''
+  btn.append(glyph, title, trailing)
+  btn.addEventListener('click', () => {
+    window.__log.push({ type: isMore ? 'native-more' : 'plugin', name: label })
+    if (isMore) openNativeMoreMenu(btn)
+  })
+  if (kind === 'disabled') { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); btn.dataset.disabled = 'true' }
+  const wrap = document.createElement('div'); wrap.className = 'tooltipWrap'; wrap.append(btn)
+  cell.append(wrap)
+  if (!isMore) {
+    const pin = document.createElement('button'); pin.type = 'button'; pin.className = 'panelUnpin'; pin.setAttribute('aria-label', '取消固定 ' + label); pin.innerHTML = svg('grid')
+    pin.addEventListener('click', () => { window.__log.push({ type: 'pin', name: label }) })
+    const wrap2 = document.createElement('div'); wrap2.className = 'tooltipWrap'; wrap2.append(pin); cell.append(wrap2)
+  }
+  return cell
+}
+function openNativeMoreMenu(btn) {
+  document.querySelector('.native-more-menu')?.remove()
+  const menu = document.createElement('div'); menu.className = 'native-more-menu'; menu.setAttribute('role', 'menu')
+  for (const name of ['内置工具一', '内置工具二', '内置工具三']) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; menu.append(b) }
+  document.body.append(menu)
+  // 与宿主 keep-popover 菜单同样，用触发按钮的实时可视矩形定位。
+  const r = btn.getBoundingClientRect()
+  menu.style.left = r.left + 'px'; menu.style.top = (r.top + r.height + 4) + 'px'
+}
+function buildNative(names = PLUGIN_NAMES, opts = {}) {
+  const nav = document.querySelector('nav')
+  nav.replaceChildren()
+  for (const name of names) nav.append(makeCell(name, name === '__MORE__' ? 'more' : opts.disabled?.includes(name) ? 'disabled' : 'plugin'))
+  nav.append(makeCell('更多', 'more'))
+}
+buildNative(undefined, { disabled: ['上下文'] })
+window.__log = []
+
+window.__ModuleLoader__ = { load(entry) {
+  const fakeReact = { createElement() {}, useEffect() {}, useRef() {} }
+  const m = entry.factory(() => fakeReact)
+  window.__sg = m
+  m.apply({ effect(fn) { window.__cleanup = fn() } })
+} }
+</script>
+<script src="/lib/client.js"></script>
+<script>
+window.__harness = {
+  flush() { return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 20)))) },
+  async update(patch) { const next = { ...window.__sg.getConfig(), ...patch }; window.dispatchEvent(new CustomEvent('sbg:config-changed', { detail: next })); await this.flush() },
+  async addGroup(group) { const c = window.__sg.getConfig(); await this.update({ groups: [...c.groups, group] }) },
+  disablePlugin(name) { const cell = [...document.querySelectorAll('nav .panelEntry')].find(c => c.dataset.sbgName === name || c.querySelector('button')?.getAttribute('aria-label') === name); if (!cell) return false; const b = cell.querySelector('.panelRow'); b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.dataset.disabled = 'true'; return true },
+  enablePlugin(name) { const cell = [...document.querySelectorAll('nav .panelEntry')].find(c => c.querySelector('button')?.getAttribute('aria-label') === name); if (!cell) return false; const b = cell.querySelector('.panelRow'); b.disabled = false; b.removeAttribute('aria-disabled'); delete b.dataset.disabled; return true },
+  uninstall(name) { const cell = [...document.querySelectorAll('nav .panelEntry')].find(c => c.querySelector('button')?.getAttribute('aria-label') === name); if (cell) cell.remove(); return !!cell },
+  reinstall(name) { const nav = document.querySelector('nav'); const more = [...nav.children].find(c => c.querySelector('[aria-haspopup]')); const cell = makeCell(name); more ? nav.insertBefore(cell, more) : nav.append(cell); return true },
+  addRawPlugins(count) { const nav = document.querySelector('nav'), more = [...nav.children].find(c => c.querySelector('[aria-haspopup]')); for (let i = 0; i < count; i++) { const cell = makeCell('扩展插件 ' + i); more.before(cell) } return nav.children.length },
+  clickAt(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } },
+}
+</script>
+</body>
+</html>
